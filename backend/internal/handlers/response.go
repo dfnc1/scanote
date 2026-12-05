@@ -9,7 +9,7 @@ import (
 func WriteJSON(w http.ResponseWriter, status int, data any) {
 	payload, err := json.Marshal(data)
 	if err != nil {
-		log.Printf("gagal menulis respons JSON: %v", err)
+		log.Printf("gagal encode respons JSON: %v", err)
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(http.StatusInternalServerError)
 		_, _ = w.Write([]byte(`{"error":"Terjadi kesalahan pada server"}`))
@@ -19,7 +19,7 @@ func WriteJSON(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	if _, err := w.Write(payload); err != nil {
-		log.Printf("gagal encode respons JSON: %v", err)
+		log.Printf("gagal menulis respons HTTP: %v", err)
 	}
 }
 

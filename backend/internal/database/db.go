@@ -15,7 +15,7 @@ func InitDB(dbPath string) (*sql.DB, error) {
 
 	db.SetMaxOpenConns(1)
 
-	if err = db.Ping(); err != nil {
+	if err := db.Ping(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("failed to ping database: %w", err)
 	}

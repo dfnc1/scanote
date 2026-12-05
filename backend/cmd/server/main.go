@@ -1,26 +1,38 @@
 package main
 
 import (
-	"backend/internal/database"
-	"backend/internal/routes"
 	"log"
 	"net/http"
 	"os"
 	"time"
+
+	"backend/internal/database"
+	"backend/internal/gemini"
+	"backend/internal/routes"
+
+	"github.com/joho/godotenv"
 )
 
 func main() {
+	_ = godotenv.Load()
+
 	port := getEnv("PORT", "8080")
 	dbPath := getEnv("DB_PATH", "scanote.db")
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		log.Fatal("JWT_SECRET wajib diisi di environment atau file .env")
+	}
 
 	db, err := database.InitDB(dbPath)
 	if err != nil {
-		log.Fatalf("Error initializing database: %v", err)
+		log.Fatalf("gagal inisialisasi database: %v", err)
 	}
 	defer db.Close()
 
+	geminiClient := gemini.NewClient(os.Getenv("GEMINI_API_KEY"), getEnv("GEMINI_MODEL", "gemini-2.5-flash"))
+
 	mux := http.NewServeMux()
-	routes.Register(mux)
+	routes.Register(mux, db, []byte(jwtSecret), geminiClient)
 
 	server := &http.Server{
 		Addr:              ":" + port,

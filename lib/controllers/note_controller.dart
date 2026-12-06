@@ -16,6 +16,7 @@ class NoteController extends GetxController {
   final searchQuery = ''.obs;
 
   Worker? _searchWorker;
+  int _requestSeq = 0;
 
   bool get isSearching => searchQuery.value.trim().isNotEmpty;
 
@@ -46,30 +47,40 @@ class NoteController extends GetxController {
   }
 
   Future<void> loadNotes({String? query}) async {
+    final seq = ++_requestSeq;
     isLoading.value = true;
     errorMessage.value = null;
     try {
       final activeQuery = query ?? searchQuery.value;
       final fetched = await apiService.getNotes(query: activeQuery);
+      if (seq != _requestSeq) return;
       notes.assignAll(fetched);
     } on ApiException catch (e) {
+      if (seq != _requestSeq) return;
       errorMessage.value = e.message;
     } catch (_) {
+      if (seq != _requestSeq) return;
       errorMessage.value = 'Gagal memuat daftar catatan. Silakan coba lagi.';
     } finally {
-      isLoading.value = false;
+      if (seq == _requestSeq) {
+        isLoading.value = false;
+      }
     }
   }
 
   Future<void> refreshNotes() async {
+    final seq = ++_requestSeq;
     errorMessage.value = null;
     try {
       final fetched = await apiService.getNotes(query: searchQuery.value);
+      if (seq != _requestSeq) return;
       notes.assignAll(fetched);
     } on ApiException catch (e) {
+      if (seq != _requestSeq) return;
       errorMessage.value = e.message;
       AppSnackbar.error('Gagal Memuat', e.message);
     } catch (_) {
+      if (seq != _requestSeq) return;
       const msg = 'Gagal memuat ulang catatan. Periksa koneksi.';
       errorMessage.value = msg;
       AppSnackbar.error('Gagal Memuat', msg);
@@ -86,7 +97,11 @@ class NoteController extends GetxController {
         title: title.trim(),
         content: content.trim(),
       );
-      await loadNotes();
+      if (isSearching) {
+        await loadNotes();
+      } else {
+        notes.insert(0, created);
+      }
       return created;
     } on ApiException catch (e) {
       AppSnackbar.error('Gagal Menyimpan', e.message);

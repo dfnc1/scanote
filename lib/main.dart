@@ -1,10 +1,11 @@
-// GetX 4.7 masih memakai widget dan ThemeData dari flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 import 'controllers/auth_controller.dart';
+import 'controllers/note_controller.dart';
+import 'controllers/scan_controller.dart';
 import 'services/api_service.dart';
 import 'utils/app_theme.dart';
 import 'utils/constants.dart';
@@ -19,8 +20,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await GetStorage.init();
 
-  // Daftarkan layanan API dan controller autentikasi sebelum memeriksa sesi awal.
-  final apiService = createApiService(
+  final apiService = DioApiService(
     onUnauthorized: () {
       if (Get.isRegistered<AuthController>()) {
         Get.find<AuthController>().logout(sessionExpired: true);
@@ -42,7 +42,6 @@ Future<void> main() async {
   );
 }
 
-/// Root aplikasi Scanote menggunakan GetMaterialApp dan named routes GetX.
 class ScanoteApp extends StatelessWidget {
   const ScanoteApp({
     super.key,
@@ -55,12 +54,28 @@ class ScanoteApp extends StatelessWidget {
   final ApiService? apiService;
   final AuthStorage? authStorage;
 
+  Bindings _noteBinding() => BindingsBuilder<void>(() {
+        if (!Get.isRegistered<NoteController>()) {
+          Get.put<NoteController>(
+            NoteController(apiService: Get.find<ApiService>()),
+          );
+        }
+      });
+
+  Bindings _scanBinding() => BindingsBuilder<void>(() {
+        if (!Get.isRegistered<ScanController>()) {
+          Get.put<ScanController>(
+            ScanController(apiService: Get.find<ApiService>()),
+          );
+        }
+      });
+
   @override
   Widget build(BuildContext context) {
     final resolvedApi = Get.isRegistered<ApiService>()
         ? Get.find<ApiService>()
         : Get.put<ApiService>(
-            apiService ?? createApiService(),
+            apiService ?? DioApiService(),
             permanent: true,
           );
 
@@ -83,29 +98,27 @@ class ScanoteApp extends StatelessWidget {
       theme: AppTheme.darkTheme,
       initialRoute: startRoute,
       getPages: [
-        GetPage(
-          name: AppRoutes.login,
-          page: () => const LoginPage(),
-        ),
-        GetPage(
-          name: AppRoutes.register,
-          page: () => const RegisterPage(),
-        ),
+        GetPage(name: AppRoutes.login, page: () => const LoginPage()),
+        GetPage(name: AppRoutes.register, page: () => const RegisterPage()),
         GetPage(
           name: AppRoutes.notes,
           page: () => const NoteListPage(),
+          binding: _noteBinding(),
         ),
         GetPage(
           name: AppRoutes.scan,
           page: () => const ScanPage(),
+          binding: _scanBinding(),
         ),
         GetPage(
           name: AppRoutes.preview,
           page: () => const PreviewPage(),
+          binding: _noteBinding(),
         ),
         GetPage(
           name: AppRoutes.detail,
           page: () => const NoteDetailPage(),
+          binding: _noteBinding(),
         ),
       ],
     );

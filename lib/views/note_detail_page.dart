@@ -5,7 +5,6 @@ import 'package:get/get.dart';
 
 import '../controllers/note_controller.dart';
 import '../models/note_model.dart';
-import '../services/api_service.dart';
 import '../utils/app_snackbar.dart';
 import '../utils/app_theme.dart';
 import '../utils/constants.dart';
@@ -13,15 +12,6 @@ import '../utils/date_formatter.dart';
 
 class NoteDetailPage extends StatelessWidget {
   const NoteDetailPage({super.key});
-
-  NoteController _ensureNoteController() {
-    if (Get.isRegistered<NoteController>()) {
-      return Get.find<NoteController>();
-    }
-    return Get.put<NoteController>(
-      NoteController(apiService: Get.find<ApiService>()),
-    );
-  }
 
   Future<void> _confirmDelete(
     BuildContext context,
@@ -76,7 +66,7 @@ class NoteDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final noteController = _ensureNoteController();
+    final noteController = Get.find<NoteController>();
     final initialNote =
         Get.arguments is NoteModel ? Get.arguments as NoteModel : null;
 

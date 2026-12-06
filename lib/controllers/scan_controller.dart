@@ -26,8 +26,6 @@ class ScanController extends GetxController {
   final pickedImage = Rxn<File>();
   final isScanning = false.obs;
   final errorMessage = RxnString();
-  final resultTitle = ''.obs;
-  final resultContent = ''.obs;
   final activeSource = ImageSource.camera.obs;
 
   Future<void> pickFromCamera() => _pick(ImageSource.camera);
@@ -60,12 +58,10 @@ class ScanController extends GetxController {
 
     isScanning.value = true;
     errorMessage.value = null;
+    File? compressed;
     try {
-      final compressed = await _imageCompressor(image);
+      compressed = await _imageCompressor(image);
       final result = await apiService.scanImage(compressed);
-
-      resultTitle.value = result.title;
-      resultContent.value = result.content;
 
       final isEmptyResult =
           result.title.trim().isEmpty && result.content.trim().isEmpty;
@@ -93,6 +89,13 @@ class ScanController extends GetxController {
       AppSnackbar.error('Gagal Memindai', msg);
       return false;
     } finally {
+      if (compressed != null && compressed.path != image.path) {
+        try {
+          if (await compressed.exists()) {
+            await compressed.delete();
+          }
+        } catch (_) {}
+      }
       isScanning.value = false;
     }
   }
@@ -100,7 +103,5 @@ class ScanController extends GetxController {
   void clearScan() {
     pickedImage.value = null;
     errorMessage.value = null;
-    resultTitle.value = '';
-    resultContent.value = '';
   }
 }

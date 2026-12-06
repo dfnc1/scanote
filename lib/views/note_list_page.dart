@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 
 import '../controllers/auth_controller.dart';
 import '../controllers/note_controller.dart';
-import '../services/api_service.dart';
 import '../utils/app_theme.dart';
 import '../utils/constants.dart';
 import '../widgets/empty_state_card.dart';
@@ -28,11 +27,7 @@ class _NoteListPageState extends State<NoteListPage> {
   @override
   void initState() {
     super.initState();
-    _noteController = Get.isRegistered<NoteController>()
-        ? Get.find<NoteController>()
-        : Get.put<NoteController>(
-            NoteController(apiService: Get.find<ApiService>()),
-          );
+    _noteController = Get.find<NoteController>();
     _searchController = TextEditingController(
       text: _noteController.searchQuery.value,
     );

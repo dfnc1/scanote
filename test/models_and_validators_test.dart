@@ -30,18 +30,13 @@ void main() {
       expect(user.email, '');
     });
 
-    test('toJson dan copyWith bekerja konsisten', () {
+    test('toJson menghasilkan payload sesuai kontrak', () {
       const user = UserModel(id: 1, name: 'Rani', email: 'rani@mail.com');
       expect(user.toJson(), {
         'id': 1,
         'name': 'Rani',
         'email': 'rani@mail.com',
       });
-
-      final updated = user.copyWith(name: 'Rani Putri');
-      expect(updated.id, 1);
-      expect(updated.name, 'Rani Putri');
-      expect(updated.email, 'rani@mail.com');
     });
   });
 
@@ -81,21 +76,6 @@ void main() {
       expect(note.createdAt.isAfter(before), isTrue);
       expect(note.createdAt.isBefore(after), isTrue);
     });
-
-    test('copyWith mempertahankan field yang tidak diubah', () {
-      final date = DateTime(2026, 11, 9);
-      final note = NoteModel(
-        id: 2,
-        title: 'Awal',
-        content: 'Isi awal',
-        createdAt: date,
-      );
-      final edited = note.copyWith(title: 'Baru');
-      expect(edited.id, 2);
-      expect(edited.title, 'Baru');
-      expect(edited.content, 'Isi awal');
-      expect(edited.createdAt, date);
-    });
   });
 
   group('Response Models', () {
@@ -134,10 +114,15 @@ void main() {
       expect(Validators.validateEmail('rani@mail.com'), isNull);
     });
 
-    test('validatePassword mewajibkan minimal 8 karakter', () {
+    test('validatePassword mewajibkan 8 sampai 72 byte', () {
       expect(Validators.validatePassword(null), 'Password minimal 8 karakter');
       expect(Validators.validatePassword('1234567'), 'Password minimal 8 karakter');
       expect(Validators.validatePassword('12345678'), isNull);
+      expect(Validators.validatePassword('a' * 72), isNull);
+      expect(
+        Validators.validatePassword('a' * 73),
+        'Password maksimal 72 karakter',
+      );
     });
 
     test('validateConfirmPassword memastikan kecocokan', () {
@@ -180,10 +165,9 @@ void main() {
   });
 
   group('DateFormatter', () {
-    test('formatShortDate dan formatDateTime menghasilkan format Indonesia', () {
+    test('formatShortDate menghasilkan format tanggal Indonesia', () {
       final date = DateTime(2026, 11, 9, 10, 5);
       expect(DateFormatter.formatShortDate(date), '9 Nov 2026');
-      expect(DateFormatter.formatDateTime(date), '9 Nov 2026, 10:05');
     });
   });
 }

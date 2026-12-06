@@ -1,4 +1,5 @@
-/// Kumpulan fungsi validasi form berbahasa Indonesia sesuai spesifikasi PLAN_MOBILE.
+import 'dart:convert';
+
 class Validators {
   Validators._();
 
@@ -22,6 +23,9 @@ class Validators {
   static String? validatePassword(String? value) {
     if (value == null || value.length < 8) {
       return 'Password minimal 8 karakter';
+    }
+    if (utf8.encode(value).length > 72) {
+      return 'Password maksimal 72 karakter';
     }
     return null;
   }

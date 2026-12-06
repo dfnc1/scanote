@@ -6,7 +6,6 @@ import 'package:get/get.dart';
 import '../controllers/note_controller.dart';
 import '../controllers/scan_controller.dart';
 import '../models/note_model.dart';
-import '../services/api_service.dart';
 import '../utils/app_snackbar.dart';
 import '../utils/app_theme.dart';
 import '../utils/constants.dart';
@@ -29,14 +28,7 @@ class _PreviewPageState extends State<PreviewPage> {
   String? _emptyWarning;
   int _charCount = 0;
 
-  NoteController get _noteController {
-    if (Get.isRegistered<NoteController>()) {
-      return Get.find<NoteController>();
-    }
-    return Get.put<NoteController>(
-      NoteController(apiService: Get.find<ApiService>()),
-    );
-  }
+  NoteController get _noteController => Get.find<NoteController>();
 
   bool get _isEditMode => _existingNote != null;
 

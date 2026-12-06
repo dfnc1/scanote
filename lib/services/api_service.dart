@@ -26,8 +26,6 @@ abstract class ApiService {
 
   Future<List<NoteModel>> getNotes({String? query});
 
-  Future<NoteModel> getNoteById(int id);
-
   Future<NoteModel> createNote({
     required String title,
     required String content,
@@ -40,10 +38,6 @@ abstract class ApiService {
   });
 
   Future<void> deleteNote(int id);
-}
-
-ApiService createApiService({void Function()? onUnauthorized}) {
-  return DioApiService(onUnauthorized: onUnauthorized);
 }
 
 class DioApiService implements ApiService {
@@ -182,16 +176,6 @@ class DioApiService implements ApiService {
           .whereType<Map<String, dynamic>>()
           .map(NoteModel.fromJson)
           .toList();
-    } on DioException catch (e) {
-      throw mapDioException(e);
-    }
-  }
-
-  @override
-  Future<NoteModel> getNoteById(int id) async {
-    try {
-      final response = await _dio.get<Map<String, dynamic>>('/api/notes/$id');
-      return NoteModel.fromJson(response.data ?? const {});
     } on DioException catch (e) {
       throw mapDioException(e);
     }

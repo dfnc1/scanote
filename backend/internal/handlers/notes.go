@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -44,13 +45,15 @@ func (h *NoteHandler) List(w http.ResponseWriter, r *http.Request) {
 	)
 
 	if q == "" {
-		rows, err = h.DB.Query(
+		rows, err = h.DB.QueryContext(
+			r.Context(),
 			`SELECT id, user_id, title, content, created_at FROM notes WHERE user_id = ? ORDER BY created_at DESC, id DESC`,
 			userID,
 		)
 	} else {
 		pattern := "%" + escapeLike(strings.ToLower(q)) + "%"
-		rows, err = h.DB.Query(
+		rows, err = h.DB.QueryContext(
+			r.Context(),
 			`SELECT id, user_id, title, content, created_at FROM notes WHERE user_id = ? AND (LOWER(title) LIKE ? ESCAPE '\' OR LOWER(content) LIKE ? ESCAPE '\') ORDER BY created_at DESC, id DESC`,
 			userID, pattern, pattern,
 		)
@@ -95,7 +98,8 @@ func (h *NoteHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := h.DB.Exec(
+	res, err := h.DB.ExecContext(
+		r.Context(),
 		`INSERT INTO notes (user_id, title, content) VALUES (?, ?, ?)`,
 		userID, title, content,
 	)
@@ -112,7 +116,7 @@ func (h *NoteHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	note, err := h.findOwnedNote(noteID, userID)
+	note, err := h.findOwnedNote(r.Context(), noteID, userID)
 	if err != nil {
 		log.Printf("gagal membaca catatan baru: %v", err)
 		WriteError(w, http.StatusInternalServerError, "Terjadi kesalahan pada server")
@@ -135,7 +139,7 @@ func (h *NoteHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	note, err := h.findOwnedNote(noteID, userID)
+	note, err := h.findOwnedNote(r.Context(), noteID, userID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			WriteError(w, http.StatusNotFound, "Catatan tidak ditemukan")
@@ -168,7 +172,8 @@ func (h *NoteHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := h.DB.Exec(
+	res, err := h.DB.ExecContext(
+		r.Context(),
 		`UPDATE notes SET title = ?, content = ? WHERE id = ? AND user_id = ?`,
 		title, content, noteID, userID,
 	)
@@ -189,7 +194,7 @@ func (h *NoteHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	note, err := h.findOwnedNote(noteID, userID)
+	note, err := h.findOwnedNote(r.Context(), noteID, userID)
 	if err != nil {
 		log.Printf("gagal membaca catatan terubah: %v", err)
 		WriteError(w, http.StatusInternalServerError, "Terjadi kesalahan pada server")
@@ -212,7 +217,8 @@ func (h *NoteHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := h.DB.Exec(
+	res, err := h.DB.ExecContext(
+		r.Context(),
 		`DELETE FROM notes WHERE id = ? AND user_id = ?`,
 		noteID, userID,
 	)
@@ -236,9 +242,10 @@ func (h *NoteHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, http.StatusOK, map[string]string{"message": "Catatan dihapus"})
 }
 
-func (h *NoteHandler) findOwnedNote(noteID, userID int64) (models.Note, error) {
+func (h *NoteHandler) findOwnedNote(ctx context.Context, noteID, userID int64) (models.Note, error) {
 	var note models.Note
-	err := h.DB.QueryRow(
+	err := h.DB.QueryRowContext(
+		ctx,
 		`SELECT id, user_id, title, content, created_at FROM notes WHERE id = ? AND user_id = ?`,
 		noteID, userID,
 	).Scan(&note.ID, &note.UserID, &note.Title, &note.Content, &note.CreatedAt)

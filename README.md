@@ -78,7 +78,7 @@ cd Scanote
 ```bash
 cd backend
 cp .env.example .env     # lalu isi JWT_SECRET dan GEMINI_API_KEY
-go run .
+go run ./cmd/server
 ```
 
 Cek: `curl localhost:8080/api/health` harus membalas `{"status":"ok"}`.
@@ -96,8 +96,6 @@ Alamat server diatur di `lib/utils/constants.dart`:
 
 - Emulator Android: `http://10.0.2.2:8080`
 - Perangkat fisik: `http://<IP-laptop>:8080` (satu Wi-Fi dengan laptop)
-
-Selama backend belum siap, setel `useFakeApi = true` untuk memakai data dummy.
 
 ## 🔌 Endpoint Utama
 

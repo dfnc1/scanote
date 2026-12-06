@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/scan_controller.dart';
-import '../services/api_service.dart';
 import '../utils/app_theme.dart';
 import '../widgets/error_banner.dart';
 import '../widgets/loading_view.dart';
@@ -13,18 +12,9 @@ import '../widgets/scan_viewfinder.dart';
 class ScanPage extends StatelessWidget {
   const ScanPage({super.key});
 
-  ScanController _ensureScanController() {
-    if (Get.isRegistered<ScanController>()) {
-      return Get.find<ScanController>();
-    }
-    return Get.put<ScanController>(
-      ScanController(apiService: Get.find<ApiService>()),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final controller = _ensureScanController();
+    final controller = Get.find<ScanController>();
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(

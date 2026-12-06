@@ -81,7 +81,8 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := h.DB.Exec(
+	res, err := h.DB.ExecContext(
+		r.Context(),
 		`INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)`,
 		name, email, string(hash),
 	)
@@ -135,7 +136,8 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var user models.User
-	err := h.DB.QueryRow(
+	err := h.DB.QueryRowContext(
+		r.Context(),
 		`SELECT id, name, email, password_hash FROM users WHERE email = ?`,
 		email,
 	).Scan(&user.ID, &user.Name, &user.Email, &user.PasswordHash)

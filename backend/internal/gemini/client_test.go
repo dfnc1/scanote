@@ -58,7 +58,7 @@ func TestClientScanSuccessAndFencedJSON(t *testing.T) {
 			}))
 			defer srv.Close()
 
-			c := NewClient("test-key", "gemini-2.5-flash")
+			c := NewClient("test-key", "gemini-flash-latest")
 			c.BaseURL = srv.URL
 
 			res, err := c.Scan(context.Background(), []byte("fake-jpeg"), "image/jpeg")

@@ -29,7 +29,7 @@ func main() {
 	}
 	defer db.Close()
 
-	geminiClient := gemini.NewClient(os.Getenv("GEMINI_API_KEY"), getEnv("GEMINI_MODEL", "gemini-2.5-flash"))
+	geminiClient := gemini.NewClient(os.Getenv("GEMINI_API_KEY"), getEnv("GEMINI_MODEL", "gemini-flash-latest"))
 
 	mux := http.NewServeMux()
 	routes.Register(mux, db, []byte(jwtSecret), geminiClient)

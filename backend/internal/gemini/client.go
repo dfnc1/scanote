@@ -15,7 +15,7 @@ import (
 
 const (
 	defaultBaseURL = "https://generativelanguage.googleapis.com"
-	defaultModel   = "gemini-2.5-flash"
+	defaultModel   = "gemini-flash-latest"
 	scanPrompt     = `Baca tulisan tangan atau teks pada gambar ini apa adanya tanpa mengarang atau menambahkan isi yang tidak terlihat. Kembalikan hanya JSON dengan format {"title":"...","content":"..."}. Jika catatan tidak memiliki judul eksplisit, buat judul singkat maksimal 100 karakter dari teks yang terbaca. Jika tidak ada teks yang terbaca, kembalikan {"title":"","content":""}.`
 )
 

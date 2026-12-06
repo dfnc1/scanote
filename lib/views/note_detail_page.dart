@@ -1,4 +1,3 @@
-// GetX 4.7 masih memakai widget dari flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,11 +6,11 @@ import 'package:get/get.dart';
 import '../controllers/note_controller.dart';
 import '../models/note_model.dart';
 import '../services/api_service.dart';
+import '../utils/app_snackbar.dart';
 import '../utils/app_theme.dart';
 import '../utils/constants.dart';
 import '../utils/date_formatter.dart';
 
-/// Halaman detail catatan lengkap dengan aksi Edit (memakai PreviewPage) dan Hapus.
 class NoteDetailPage extends StatelessWidget {
   const NoteDetailPage({super.key});
 
@@ -63,19 +62,7 @@ class NoteDetailPage extends StatelessWidget {
     final deleted = await controller.deleteNote(note.id);
     if (deleted) {
       Get.back<void>();
-      if (Get.overlayContext != null) {
-        Get.snackbar(
-          'Dihapus',
-          'Catatan dihapus.',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: AppColors.surfaceInput,
-          colorText: AppColors.textPrimary,
-          borderColor: AppColors.border,
-          borderWidth: 1,
-          margin: const EdgeInsets.all(16),
-          duration: const Duration(seconds: 2),
-        );
-      }
+      AppSnackbar.info('Dihapus', 'Catatan dihapus.');
     }
   }
 
@@ -90,23 +77,20 @@ class NoteDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final noteController = _ensureNoteController();
-    final initialNote = Get.arguments is NoteModel ? Get.arguments as NoteModel : null;
+    final initialNote =
+        Get.arguments is NoteModel ? Get.arguments as NoteModel : null;
 
     if (initialNote == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Detail Catatan')),
-        body: const Center(
-          child: Text('Catatan tidak ditemukan.'),
-        ),
+        body: const Center(child: Text('Catatan tidak ditemukan.')),
       );
     }
 
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detail Catatan'),
-      ),
+      appBar: AppBar(title: const Text('Detail Catatan')),
       body: SafeArea(
         child: Obx(() {
           final currentNote =
@@ -121,8 +105,6 @@ class NoteDetailPage extends StatelessWidget {
               children: [
                 Text(currentNote.title, style: textTheme.headlineLarge),
                 const SizedBox(height: 12),
-
-                // Metadata tanggal dan panjang karakter real.
                 Row(
                   children: [
                     const Icon(
@@ -140,8 +122,6 @@ class NoteDetailPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 20),
-
-                // Tombol Edit catatan & Hapus sejajar sesuai desain Figma.
                 Row(
                   children: [
                     Expanded(
@@ -189,8 +169,6 @@ class NoteDetailPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 20),
-
-                // Kartu isi catatan lengkap.
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(18),

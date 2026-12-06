@@ -4,61 +4,12 @@ import 'package:dio/dio.dart';
 import 'package:get_storage/get_storage.dart';
 
 import '../models/note_model.dart';
-import '../models/user_model.dart';
 import '../utils/constants.dart';
-import 'fake_api_service.dart';
+import 'api_error_mapper.dart';
+import 'api_models.dart';
 
-/// Exception khusus panggilan API dengan pesan berbahasa Indonesia.
-class ApiException implements Exception {
-  const ApiException(this.message, {this.statusCode});
+export 'api_models.dart';
 
-  final String message;
-  final int? statusCode;
-
-  @override
-  String toString() => message;
-}
-
-/// Respons autentikasi untuk endpoint register dan login.
-class AuthResponse {
-  const AuthResponse({
-    required this.token,
-    required this.user,
-  });
-
-  final String token;
-  final UserModel user;
-
-  factory AuthResponse.fromJson(Map<String, dynamic> json) {
-    final rawUser = json['user'];
-    return AuthResponse(
-      token: (json['token'] ?? '').toString(),
-      user: rawUser is Map<String, dynamic>
-          ? UserModel.fromJson(rawUser)
-          : const UserModel(id: 0, name: '', email: ''),
-    );
-  }
-}
-
-/// Respons sementara dari endpoint /api/scan sebelum catatan disimpan.
-class ScanResult {
-  const ScanResult({
-    required this.title,
-    required this.content,
-  });
-
-  final String title;
-  final String content;
-
-  factory ScanResult.fromJson(Map<String, dynamic> json) {
-    return ScanResult(
-      title: (json['title'] ?? '').toString(),
-      content: (json['content'] ?? '').toString(),
-    );
-  }
-}
-
-/// Kontrak layanan jaringan Scanote (diimplementasikan DioApiService dan FakeApiService).
 abstract class ApiService {
   Future<AuthResponse> register({
     required String name,
@@ -91,15 +42,10 @@ abstract class ApiService {
   Future<void> deleteNote(int id);
 }
 
-/// Memilih implementasi API sesuai flag useFakeApi di AppConstants.
 ApiService createApiService({void Function()? onUnauthorized}) {
-  if (AppConstants.useFakeApi) {
-    return FakeApiService();
-  }
   return DioApiService(onUnauthorized: onUnauthorized);
 }
 
-/// Implementasi ApiService berbasis Dio yang berkomunikasi dengan backend Go.
 class DioApiService implements ApiService {
   DioApiService({
     Dio? dio,
@@ -123,7 +69,6 @@ class DioApiService implements ApiService {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          // Sisipkan token JWT pada endpoint selain register/login.
           final isAuthRoute = options.path.startsWith('/api/auth/');
           if (!isAuthRoute) {
             final token = _tokenReader();
@@ -166,15 +111,11 @@ class DioApiService implements ApiService {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '/api/auth/register',
-        data: {
-          'name': name,
-          'email': email,
-          'password': password,
-        },
+        data: {'name': name, 'email': email, 'password': password},
       );
       return AuthResponse.fromJson(response.data ?? const {});
     } on DioException catch (e) {
-      throw _mapDioException(e);
+      throw mapDioException(e);
     }
   }
 
@@ -186,14 +127,11 @@ class DioApiService implements ApiService {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '/api/auth/login',
-        data: {
-          'email': email,
-          'password': password,
-        },
+        data: {'email': email, 'password': password},
       );
       return AuthResponse.fromJson(response.data ?? const {});
     } on DioException catch (e) {
-      throw _mapDioException(e);
+      throw mapDioException(e);
     }
   }
 
@@ -219,14 +157,12 @@ class DioApiService implements ApiService {
       );
       return ScanResult.fromJson(response.data ?? const {});
     } on DioException catch (e) {
-      throw _mapDioException(e);
+      throw mapDioException(e);
     }
   }
 
-  /// Menentukan tipe MIME JPEG/PNG agar diterima validasi Content-Type backend.
   DioMediaType _detectImageMediaType(String fileName) {
-    final lower = fileName.toLowerCase();
-    if (lower.endsWith('.png')) {
+    if (fileName.toLowerCase().endsWith('.png')) {
       return DioMediaType('image', 'png');
     }
     return DioMediaType('image', 'jpeg');
@@ -241,15 +177,13 @@ class DioApiService implements ApiService {
         queryParameters: trimmed.isNotEmpty ? {'q': trimmed} : null,
       );
       final rawNotes = response.data?['notes'];
-      if (rawNotes is! List) {
-        return const [];
-      }
+      if (rawNotes is! List) return const [];
       return rawNotes
           .whereType<Map<String, dynamic>>()
           .map(NoteModel.fromJson)
           .toList();
     } on DioException catch (e) {
-      throw _mapDioException(e);
+      throw mapDioException(e);
     }
   }
 
@@ -259,7 +193,7 @@ class DioApiService implements ApiService {
       final response = await _dio.get<Map<String, dynamic>>('/api/notes/$id');
       return NoteModel.fromJson(response.data ?? const {});
     } on DioException catch (e) {
-      throw _mapDioException(e);
+      throw mapDioException(e);
     }
   }
 
@@ -271,14 +205,11 @@ class DioApiService implements ApiService {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '/api/notes',
-        data: {
-          'title': title,
-          'content': content,
-        },
+        data: {'title': title, 'content': content},
       );
       return NoteModel.fromJson(response.data ?? const {});
     } on DioException catch (e) {
-      throw _mapDioException(e);
+      throw mapDioException(e);
     }
   }
 
@@ -291,14 +222,11 @@ class DioApiService implements ApiService {
     try {
       final response = await _dio.put<Map<String, dynamic>>(
         '/api/notes/$id',
-        data: {
-          'title': title,
-          'content': content,
-        },
+        data: {'title': title, 'content': content},
       );
       return NoteModel.fromJson(response.data ?? const {});
     } on DioException catch (e) {
-      throw _mapDioException(e);
+      throw mapDioException(e);
     }
   }
 
@@ -307,86 +235,7 @@ class DioApiService implements ApiService {
     try {
       await _dio.delete<Map<String, dynamic>>('/api/notes/$id');
     } on DioException catch (e) {
-      throw _mapDioException(e);
+      throw mapDioException(e);
     }
-  }
-
-  /// Menerjemahkan error jaringan dan status HTTP Dio menjadi pesan bahasa Indonesia.
-  ApiException _mapDioException(DioException e) {
-    if (e.type == DioExceptionType.connectionTimeout ||
-        e.type == DioExceptionType.sendTimeout ||
-        e.type == DioExceptionType.receiveTimeout ||
-        e.type == DioExceptionType.connectionError) {
-      return const ApiException(
-        'Tidak dapat terhubung ke server. Periksa koneksi.',
-      );
-    }
-
-    final statusCode = e.response?.statusCode;
-    final serverMessage = _extractServerError(e.response?.data);
-
-    if (statusCode == 401) {
-      if (e.requestOptions.path == '/api/auth/login') {
-        return ApiException(
-          serverMessage ?? 'Email atau password salah.',
-          statusCode: statusCode,
-        );
-      }
-      return const ApiException(
-        'Sesi berakhir, silakan masuk kembali.',
-        statusCode: 401,
-      );
-    }
-    if (statusCode == 409) {
-      return ApiException(
-        serverMessage ?? 'Email sudah terdaftar.',
-        statusCode: 409,
-      );
-    }
-    if (statusCode == 413) {
-      return ApiException(
-        serverMessage ?? 'Ukuran foto maksimal 5 MB.',
-        statusCode: 413,
-      );
-    }
-    if (statusCode == 415) {
-      return ApiException(
-        serverMessage ?? 'Format foto harus JPEG atau PNG.',
-        statusCode: 415,
-      );
-    }
-    if (statusCode == 429) {
-      return ApiException(
-        serverMessage ?? 'Layanan AI sedang sibuk, coba lagi nanti.',
-        statusCode: 429,
-      );
-    }
-    if (statusCode == 502 || statusCode == 504) {
-      return ApiException(
-        serverMessage ?? 'Gagal membaca foto, coba lagi.',
-        statusCode: statusCode,
-      );
-    }
-    if (statusCode != null && statusCode >= 500) {
-      return ApiException(
-        'Server sedang bermasalah. Coba lagi nanti.',
-        statusCode: statusCode,
-      );
-    }
-
-    return ApiException(
-      serverMessage ?? 'Terjadi kesalahan. Silakan coba lagi.',
-      statusCode: statusCode,
-    );
-  }
-
-  String? _extractServerError(dynamic data) {
-    if (data is Map<String, dynamic>) {
-      final value = data['error'];
-      if (value is String && value.trim().isNotEmpty) {
-        return value.trim();
-      }
-    }
-    return null;
   }
 }

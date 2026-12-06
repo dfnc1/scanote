@@ -1,4 +1,3 @@
-// GetX 4.7 masih memakai widget dari flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -8,9 +7,10 @@ import '../utils/app_theme.dart';
 import '../utils/constants.dart';
 import '../utils/validators.dart';
 import '../widgets/error_banner.dart';
+import '../widgets/password_field.dart';
+import '../widgets/primary_loading_button.dart';
 import '../widgets/scanote_brand.dart';
 
-/// Halaman masuk akun Scanote sesuai desain Figma (mode gelap + aksen lime).
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -23,9 +23,6 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  // State lokal kecil hanya untuk toggle visibilitas password.
-  bool _obscurePassword = true;
-
   AuthController get _authController => Get.find<AuthController>();
 
   @override
@@ -37,9 +34,7 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     await _authController.login(
       email: _emailController.text,
       password: _passwordController.text,
@@ -70,8 +65,6 @@ class _LoginPageState extends State<LoginPage> {
                       children: [
                         const ScanoteBrand(showTagline: true),
                         const SizedBox(height: 36),
-
-                        // Garis aksen lime khas header Scanote.
                         Container(
                           width: 32,
                           height: 3,
@@ -91,8 +84,6 @@ class _LoginPageState extends State<LoginPage> {
                           style: textTheme.bodyMedium,
                         ),
                         const SizedBox(height: 28),
-
-                        // Input Email dengan label terlihat.
                         Text('Email', style: textTheme.labelLarge),
                         const SizedBox(height: 8),
                         TextFormField(
@@ -107,40 +98,16 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
                         const SizedBox(height: 18),
-
-                        // Input Password dengan toggle tampilkan/sembunyikan.
                         Text('Password', style: textTheme.labelLarge),
                         const SizedBox(height: 8),
-                        TextFormField(
+                        PasswordField(
                           controller: _passwordController,
-                          obscureText: _obscurePassword,
-                          textInputAction: TextInputAction.done,
+                          hintText: 'Masukkan password',
                           autofillHints: const [AutofillHints.password],
                           validator: Validators.validatePassword,
                           onFieldSubmitted: (_) => _submit(),
-                          decoration: InputDecoration(
-                            hintText: 'Masukkan password',
-                            prefixIcon: const Icon(Icons.lock_outline_rounded),
-                            suffixIcon: IconButton(
-                              tooltip: _obscurePassword
-                                  ? 'Tampilkan password'
-                                  : 'Sembunyikan password',
-                              onPressed: () {
-                                setState(() {
-                                  _obscurePassword = !_obscurePassword;
-                                });
-                              },
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                              ),
-                            ),
-                          ),
                         ),
                         const SizedBox(height: 20),
-
-                        // Banner error terlihat bila autentikasi ditolak atau gagal terhubung.
                         Obx(() {
                           final error = _authController.errorMessage.value;
                           if (error == null) return const SizedBox.shrink();
@@ -149,35 +116,15 @@ class _LoginPageState extends State<LoginPage> {
                             child: ErrorBanner(message: error),
                           );
                         }),
-
-                        // Tombol utama Masuk dengan indikator loading di dalam tombol.
-                        Obx(() {
-                          final loading = _authController.isLoading.value;
-                          return ElevatedButton(
-                            onPressed: loading ? null : _submit,
-                            child: loading
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      color: AppColors.primary,
-                                    ),
-                                  )
-                                : const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.arrow_forward_rounded, size: 20),
-                                      SizedBox(width: 8),
-                                      Text('Masuk'),
-                                    ],
-                                  ),
-                          );
-                        }),
+                        Obx(
+                          () => PrimaryLoadingButton(
+                            label: 'Masuk',
+                            icon: Icons.arrow_forward_rounded,
+                            isLoading: _authController.isLoading.value,
+                            onPressed: _submit,
+                          ),
+                        ),
                         const SizedBox(height: 16),
-
-                        // Tautan menuju halaman pendaftaran akun baru.
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -194,11 +141,8 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ],
                         ),
-
                         const Spacer(),
                         const SizedBox(height: 20),
-
-                        // Footer singkat sesuai layar Login di Figma.
                         const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [

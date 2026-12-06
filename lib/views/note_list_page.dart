@@ -1,4 +1,3 @@
-// GetX 4.7 masih memakai widget dari flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -8,13 +7,13 @@ import '../controllers/note_controller.dart';
 import '../services/api_service.dart';
 import '../utils/app_theme.dart';
 import '../utils/constants.dart';
+import '../widgets/empty_state_card.dart';
 import '../widgets/error_banner.dart';
 import '../widgets/error_view.dart';
 import '../widgets/loading_view.dart';
 import '../widgets/note_card.dart';
 import '../widgets/scanote_brand.dart';
 
-/// Halaman utama daftar catatan pengguna dengan pencarian debounce sesuai desain Figma.
 class NoteListPage extends StatefulWidget {
   const NoteListPage({super.key});
 
@@ -79,7 +78,6 @@ class _NoteListPageState extends State<NoteListPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header judul halaman dan jumlah dokumen real.
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: Row(
@@ -101,8 +99,6 @@ class _NoteListPageState extends State<NoteListPage> {
                 ],
               ),
             ),
-
-            // Kolom pencarian catatan (debounce 400 ms di NoteController).
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
               child: Obx(() {
@@ -125,8 +121,6 @@ class _NoteListPageState extends State<NoteListPage> {
                 );
               }),
             ),
-
-            // Area konten daftar catatan dengan state loading, error, kosong, dan isi.
             Expanded(
               child: Obx(() {
                 if (_noteController.isLoading.value) {
@@ -143,6 +137,7 @@ class _NoteListPageState extends State<NoteListPage> {
 
                 if (_noteController.notes.isEmpty) {
                   final isSearching = _noteController.isSearching;
+                  final query = _noteController.searchQuery.value.trim();
                   return RefreshIndicator(
                     color: AppColors.primary,
                     backgroundColor: AppColors.surface,
@@ -155,13 +150,26 @@ class _NoteListPageState extends State<NoteListPage> {
                       ),
                       children: [
                         if (isSearching)
-                          _EmptySearchView(
-                            query: _noteController.searchQuery.value.trim(),
-                            onReset: _clearSearch,
+                          EmptyStateCard(
+                            icon: Icons.search_off_rounded,
+                            iconColor: AppColors.textSecondary,
+                            title: 'Catatan tidak ditemukan',
+                            description:
+                                'Tidak ada catatan yang cocok dengan kata kunci "$query".',
+                            actionIcon: Icons.restart_alt_rounded,
+                            actionLabel: 'Tampilkan semua',
+                            onAction: _clearSearch,
                           )
                         else
-                          _EmptyNotesView(
-                            onScanTap: () => Get.toNamed<void>(AppRoutes.scan),
+                          EmptyStateCard(
+                            icon: Icons.note_add_outlined,
+                            iconColor: AppColors.primary,
+                            title: 'Belum ada catatan',
+                            description:
+                                'Pindai catatan tulisan tanganmu agar tersimpan rapi dan mudah dicari kapan saja.',
+                            actionIcon: Icons.document_scanner_outlined,
+                            actionLabel: 'Mulai Scan Pertama',
+                            onAction: () => Get.toNamed<void>(AppRoutes.scan),
                           ),
                       ],
                     ),
@@ -217,118 +225,6 @@ class _NoteListPageState extends State<NoteListPage> {
           onPressed: () => Get.toNamed<void>(AppRoutes.scan),
           icon: const Icon(Icons.add_rounded, size: 22),
           label: const Text('Scan'),
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyNotesView extends StatelessWidget {
-  const _EmptyNotesView({required this.onScanTap});
-
-  final VoidCallback onScanTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceInput,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: const Icon(
-                Icons.note_add_outlined,
-                color: AppColors.primary,
-                size: 28,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text('Belum ada catatan', style: textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(
-              'Pindai catatan tulisan tanganmu agar tersimpan rapi dan mudah dicari kapan saja.',
-              textAlign: TextAlign.center,
-              style: textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 20),
-            OutlinedButton.icon(
-              onPressed: onScanTap,
-              icon: const Icon(
-                Icons.document_scanner_outlined,
-                color: AppColors.primary,
-                size: 18,
-              ),
-              label: const Text('Mulai Scan Pertama'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptySearchView extends StatelessWidget {
-  const _EmptySearchView({
-    required this.query,
-    required this.onReset,
-  });
-
-  final String query;
-  final VoidCallback onReset;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceInput,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: const Icon(
-                Icons.search_off_rounded,
-                color: AppColors.textSecondary,
-                size: 28,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text('Catatan tidak ditemukan', style: textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(
-              'Tidak ada catatan yang cocok dengan kata kunci "$query".',
-              textAlign: TextAlign.center,
-              style: textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 20),
-            OutlinedButton.icon(
-              onPressed: onReset,
-              icon: const Icon(
-                Icons.restart_alt_rounded,
-                color: AppColors.primary,
-                size: 18,
-              ),
-              label: const Text('Tampilkan semua'),
-            ),
-          ],
         ),
       ),
     );

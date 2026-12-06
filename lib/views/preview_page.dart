@@ -1,4 +1,3 @@
-// GetX 4.7 masih memakai widget dari flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,11 +7,12 @@ import '../controllers/note_controller.dart';
 import '../controllers/scan_controller.dart';
 import '../models/note_model.dart';
 import '../services/api_service.dart';
+import '../utils/app_snackbar.dart';
 import '../utils/app_theme.dart';
 import '../utils/constants.dart';
 import '../utils/validators.dart';
+import '../widgets/primary_loading_button.dart';
 
-/// Halaman Preview & Edit: dipakai untuk menyimpan hasil scan maupun mengedit catatan.
 class PreviewPage extends StatefulWidget {
   const PreviewPage({super.key});
 
@@ -44,8 +44,8 @@ class _PreviewPageState extends State<PreviewPage> {
   void initState() {
     super.initState();
     final args = Get.arguments;
-    String initialTitle = '';
-    String initialContent = '';
+    var initialTitle = '';
+    var initialContent = '';
 
     if (args is Map) {
       final rawNote = args['note'];
@@ -72,9 +72,7 @@ class _PreviewPageState extends State<PreviewPage> {
   void _onContentChanged() {
     final len = _contentController.text.length;
     if (len != _charCount) {
-      setState(() {
-        _charCount = len;
-      });
+      setState(() => _charCount = len);
     }
   }
 
@@ -103,9 +101,7 @@ class _PreviewPageState extends State<PreviewPage> {
 
   Future<void> _save() async {
     FocusScope.of(context).unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
     if (_isEditMode) {
       final updated = await _noteController.updateNote(
@@ -115,37 +111,22 @@ class _PreviewPageState extends State<PreviewPage> {
       );
       if (updated != null) {
         Get.back<NoteModel>(result: updated);
-        _showSuccessSnackbar('Catatan berhasil diperbarui.');
+        AppSnackbar.success('Berhasil', 'Catatan berhasil diperbarui.');
       }
-    } else {
-      final created = await _noteController.addNote(
-        title: _titleController.text,
-        content: _contentController.text,
-      );
-      if (created != null) {
-        if (Get.isRegistered<ScanController>()) {
-          Get.find<ScanController>().clearScan();
-        }
-        // Kembali langsung ke halaman Daftar Catatan (/notes).
-        Get.until((route) => route.settings.name == AppRoutes.notes);
-        _showSuccessSnackbar('Catatan berhasil disimpan.');
-      }
+      return;
     }
-  }
 
-  void _showSuccessSnackbar(String message) {
-    if (Get.overlayContext == null) return;
-    Get.snackbar(
-      'Berhasil',
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.surfaceInput,
-      colorText: AppColors.primary,
-      borderColor: AppColors.border,
-      borderWidth: 1,
-      margin: const EdgeInsets.all(16),
-      duration: const Duration(seconds: 2),
+    final created = await _noteController.addNote(
+      title: _titleController.text,
+      content: _contentController.text,
     );
+    if (created != null) {
+      if (Get.isRegistered<ScanController>()) {
+        Get.find<ScanController>().clearScan();
+      }
+      Get.until((route) => route.settings.name == AppRoutes.notes);
+      AppSnackbar.success('Berhasil', 'Catatan berhasil disimpan.');
+    }
   }
 
   @override
@@ -165,7 +146,7 @@ class _PreviewPageState extends State<PreviewPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (_emptyWarning != null) ...[
+                if (_emptyWarning != null)
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
@@ -197,9 +178,6 @@ class _PreviewPageState extends State<PreviewPage> {
                       ],
                     ),
                   ),
-                ],
-
-                // Field Judul Catatan
                 Text('Judul catatan', style: textTheme.bodyMedium),
                 const SizedBox(height: 8),
                 TextFormField(
@@ -214,8 +192,6 @@ class _PreviewPageState extends State<PreviewPage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-
-                // Header kolom isi dengan jumlah karakter dan tombol Salin.
                 Row(
                   children: [
                     Expanded(
@@ -245,8 +221,6 @@ class _PreviewPageState extends State<PreviewPage> {
                   ],
                 ),
                 const SizedBox(height: 10),
-
-                // Field Isi Catatan multiline.
                 TextFormField(
                   controller: _contentController,
                   minLines: 10,
@@ -261,7 +235,6 @@ class _PreviewPageState extends State<PreviewPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-
                 Row(
                   children: [
                     const Icon(
@@ -290,30 +263,14 @@ class _PreviewPageState extends State<PreviewPage> {
       ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        child: Obx(() {
-          final saving = _noteController.isSubmitting.value;
-          return ElevatedButton(
-            onPressed: saving ? null : _save,
-            child: saving
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: AppColors.primary,
-                    ),
-                  )
-                : const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.check_rounded, size: 20),
-                      SizedBox(width: 8),
-                      Text('Simpan'),
-                    ],
-                  ),
-          );
-        }),
+        child: Obx(
+          () => PrimaryLoadingButton(
+            label: 'Simpan',
+            icon: Icons.check_rounded,
+            isLoading: _noteController.isSubmitting.value,
+            onPressed: _save,
+          ),
+        ),
       ),
     );
   }

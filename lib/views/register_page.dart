@@ -1,4 +1,3 @@
-// GetX 4.7 masih memakai widget dari flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -8,9 +7,10 @@ import '../utils/app_theme.dart';
 import '../utils/constants.dart';
 import '../utils/validators.dart';
 import '../widgets/error_banner.dart';
+import '../widgets/password_field.dart';
+import '../widgets/primary_loading_button.dart';
 import '../widgets/scanote_brand.dart';
 
-/// Halaman pendaftaran akun baru Scanote sesuai desain Figma.
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
 
@@ -25,10 +25,6 @@ class _RegisterPageState extends State<RegisterPage> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  // State lokal kecil hanya untuk toggle visibilitas password.
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
-
   AuthController get _authController => Get.find<AuthController>();
 
   @override
@@ -42,9 +38,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     await _authController.register(
       name: _nameController.text,
       email: _emailController.text,
@@ -68,8 +62,6 @@ class _RegisterPageState extends State<RegisterPage> {
               children: [
                 const ScanoteBrand(showTagline: true),
                 const SizedBox(height: 28),
-
-                // Garis aksen lime khas header Scanote.
                 Container(
                   width: 32,
                   height: 3,
@@ -86,8 +78,6 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 24),
-
-                // Nama lengkap
                 Text('Nama lengkap', style: textTheme.labelLarge),
                 const SizedBox(height: 8),
                 TextFormField(
@@ -102,8 +92,6 @@ class _RegisterPageState extends State<RegisterPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-
-                // Email
                 Text('Email', style: textTheme.labelLarge),
                 const SizedBox(height: 8),
                 TextFormField(
@@ -118,73 +106,30 @@ class _RegisterPageState extends State<RegisterPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-
-                // Password
                 Text('Password', style: textTheme.labelLarge),
                 const SizedBox(height: 8),
-                TextFormField(
+                PasswordField(
                   controller: _passwordController,
-                  obscureText: _obscurePassword,
+                  hintText: 'Minimal 8 karakter',
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.newPassword],
                   validator: Validators.validatePassword,
-                  decoration: InputDecoration(
-                    hintText: 'Minimal 8 karakter',
-                    prefixIcon: const Icon(Icons.lock_outline_rounded),
-                    suffixIcon: IconButton(
-                      tooltip: _obscurePassword
-                          ? 'Tampilkan password'
-                          : 'Sembunyikan password',
-                      onPressed: () {
-                        setState(() {
-                          _obscurePassword = !_obscurePassword;
-                        });
-                      },
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                      ),
-                    ),
-                  ),
                 ),
                 const SizedBox(height: 16),
-
-                // Konfirmasi password
                 Text('Konfirmasi password', style: textTheme.labelLarge),
                 const SizedBox(height: 8),
-                TextFormField(
+                PasswordField(
                   controller: _confirmPasswordController,
-                  obscureText: _obscureConfirmPassword,
-                  textInputAction: TextInputAction.done,
+                  hintText: 'Ulangi password',
+                  showTooltip: 'Tampilkan konfirmasi password',
+                  hideTooltip: 'Sembunyikan konfirmasi password',
                   validator: (value) => Validators.validateConfirmPassword(
                     value,
                     _passwordController.text,
                   ),
                   onFieldSubmitted: (_) => _submit(),
-                  decoration: InputDecoration(
-                    hintText: 'Ulangi password',
-                    prefixIcon: const Icon(Icons.lock_outline_rounded),
-                    suffixIcon: IconButton(
-                      tooltip: _obscureConfirmPassword
-                          ? 'Tampilkan konfirmasi password'
-                          : 'Sembunyikan konfirmasi password',
-                      onPressed: () {
-                        setState(() {
-                          _obscureConfirmPassword = !_obscureConfirmPassword;
-                        });
-                      },
-                      icon: Icon(
-                        _obscureConfirmPassword
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                      ),
-                    ),
-                  ),
                 ),
                 const SizedBox(height: 20),
-
-                // Banner error terlihat bila pendaftaran gagal (misal email sudah terdaftar).
                 Obx(() {
                   final error = _authController.errorMessage.value;
                   if (error == null) return const SizedBox.shrink();
@@ -193,35 +138,15 @@ class _RegisterPageState extends State<RegisterPage> {
                     child: ErrorBanner(message: error),
                   );
                 }),
-
-                // Tombol Daftar dengan loading state.
-                Obx(() {
-                  final loading = _authController.isLoading.value;
-                  return ElevatedButton(
-                    onPressed: loading ? null : _submit,
-                    child: loading
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: AppColors.primary,
-                            ),
-                          )
-                        : const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.arrow_forward_rounded, size: 20),
-                              SizedBox(width: 8),
-                              Text('Daftar'),
-                            ],
-                          ),
-                  );
-                }),
+                Obx(
+                  () => PrimaryLoadingButton(
+                    label: 'Daftar',
+                    icon: Icons.arrow_forward_rounded,
+                    isLoading: _authController.isLoading.value,
+                    onPressed: _submit,
+                  ),
+                ),
                 const SizedBox(height: 14),
-
-                // Kembali ke halaman Masuk.
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

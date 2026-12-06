@@ -1,13 +1,9 @@
-// GetX 4.7 masih memakai snackbar warna dari flutter/material.dart.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../models/note_model.dart';
 import '../services/api_service.dart';
-import '../utils/app_theme.dart';
+import '../utils/app_snackbar.dart';
 
-/// Controller GetX untuk mengelola daftar catatan, pencarian, serta operasi CRUD.
 class NoteController extends GetxController {
   NoteController({required this.apiService});
 
@@ -26,7 +22,6 @@ class NoteController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    // Debounce 400 ms agar pencarian tidak memanggil API pada setiap huruf.
     _searchWorker = debounce<String>(
       searchQuery,
       (value) => loadNotes(query: value),
@@ -41,18 +36,15 @@ class NoteController extends GetxController {
     super.onClose();
   }
 
-  /// Memperbarui kata kunci pencarian (akan diproses otomatis setelah debounce 400 ms).
   void search(String query) {
     searchQuery.value = query;
   }
 
-  /// Mengosongkan pencarian dan langsung memuat ulang seluruh catatan.
   Future<void> clearSearch() async {
     searchQuery.value = '';
     await loadNotes(query: '');
   }
 
-  /// Memuat daftar catatan milik pengguna aktif dari API.
   Future<void> loadNotes({String? query}) async {
     isLoading.value = true;
     errorMessage.value = null;
@@ -69,7 +61,6 @@ class NoteController extends GetxController {
     }
   }
 
-  /// Memperbarui catatan saat pengguna melakukan pull-to-refresh.
   Future<void> refreshNotes() async {
     errorMessage.value = null;
     try {
@@ -77,15 +68,14 @@ class NoteController extends GetxController {
       notes.assignAll(fetched);
     } on ApiException catch (e) {
       errorMessage.value = e.message;
-      _showSnackbar(title: 'Gagal Memuat', message: e.message, isError: true);
+      AppSnackbar.error('Gagal Memuat', e.message);
     } catch (_) {
       const msg = 'Gagal memuat ulang catatan. Periksa koneksi.';
       errorMessage.value = msg;
-      _showSnackbar(title: 'Gagal Memuat', message: msg, isError: true);
+      AppSnackbar.error('Gagal Memuat', msg);
     }
   }
 
-  /// Menyimpan catatan baru lalu memuat ulang daftar catatan.
   Future<NoteModel?> addNote({
     required String title,
     required String content,
@@ -99,13 +89,12 @@ class NoteController extends GetxController {
       await loadNotes();
       return created;
     } on ApiException catch (e) {
-      _showSnackbar(title: 'Gagal Menyimpan', message: e.message, isError: true);
+      AppSnackbar.error('Gagal Menyimpan', e.message);
       return null;
     } catch (_) {
-      _showSnackbar(
-        title: 'Gagal Menyimpan',
-        message: 'Tidak dapat menyimpan catatan. Silakan coba lagi.',
-        isError: true,
+      AppSnackbar.error(
+        'Gagal Menyimpan',
+        'Tidak dapat menyimpan catatan. Silakan coba lagi.',
       );
       return null;
     } finally {
@@ -113,7 +102,6 @@ class NoteController extends GetxController {
     }
   }
 
-  /// Memperbarui judul dan isi catatan yang sudah ada.
   Future<NoteModel?> updateNote({
     required int id,
     required String title,
@@ -134,13 +122,12 @@ class NoteController extends GetxController {
       }
       return updated;
     } on ApiException catch (e) {
-      _showSnackbar(title: 'Gagal Memperbarui', message: e.message, isError: true);
+      AppSnackbar.error('Gagal Memperbarui', e.message);
       return null;
     } catch (_) {
-      _showSnackbar(
-        title: 'Gagal Memperbarui',
-        message: 'Tidak dapat mengubah catatan. Silakan coba lagi.',
-        isError: true,
+      AppSnackbar.error(
+        'Gagal Memperbarui',
+        'Tidak dapat mengubah catatan. Silakan coba lagi.',
       );
       return null;
     } finally {
@@ -148,7 +135,6 @@ class NoteController extends GetxController {
     }
   }
 
-  /// Menghapus catatan dari server dan daftar lokal.
   Future<bool> deleteNote(int id) async {
     isSubmitting.value = true;
     try {
@@ -156,13 +142,12 @@ class NoteController extends GetxController {
       notes.removeWhere((item) => item.id == id);
       return true;
     } on ApiException catch (e) {
-      _showSnackbar(title: 'Gagal Menghapus', message: e.message, isError: true);
+      AppSnackbar.error('Gagal Menghapus', e.message);
       return false;
     } catch (_) {
-      _showSnackbar(
-        title: 'Gagal Menghapus',
-        message: 'Tidak dapat menghapus catatan. Silakan coba lagi.',
-        isError: true,
+      AppSnackbar.error(
+        'Gagal Menghapus',
+        'Tidak dapat menghapus catatan. Silakan coba lagi.',
       );
       return false;
     } finally {
@@ -170,30 +155,10 @@ class NoteController extends GetxController {
     }
   }
 
-  /// Mencari catatan berdasarkan ID di daftar lokal untuk tampilan detail reaktif.
   NoteModel? findNoteById(int id) {
     for (final note in notes) {
       if (note.id == id) return note;
     }
     return null;
-  }
-
-  void _showSnackbar({
-    required String title,
-    required String message,
-    required bool isError,
-  }) {
-    if (Get.overlayContext == null) return;
-    Get.snackbar(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.surfaceInput,
-      colorText: isError ? AppColors.error : AppColors.textPrimary,
-      borderColor: isError ? AppColors.error : AppColors.border,
-      borderWidth: 1,
-      margin: const EdgeInsets.all(16),
-      duration: const Duration(seconds: 3),
-    );
   }
 }
